@@ -1,0 +1,61 @@
+[package]
+name = "zero-image"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Cross-platform pure-Rust multi-format image decoding, EXIF, SIMD histogram/swizzle, thumbnailing, natural navigation, and LRU cache engine for ZeroUniverse"
+readme = "README.md"
+
+[lib]
+crate-type = ["rlib"]
+
+[features]
+default = ["formats-all"]
+formats-core = [
+    "image/bmp",
+    "image/gif",
+    "image/ico",
+    "image/jpeg",
+    "image/png",
+    "image/tiff",
+    "image/webp",
+]
+formats-extra = [
+    "image/dds",
+    "image/ff",
+    "image/hdr",
+    "image/pnm",
+    "image/qoi",
+    "image/tga",
+]
+format-exr = ["image/exr"]
+format-svg = ["dep:resvg"]
+format-jxl = ["dep:jxl-oxide"]
+format-psd = ["dep:psd"]
+format-raw = ["dep:rawloader"]
+formats-all = [
+    "formats-core",
+    "formats-extra",
+    "format-exr",
+    "format-svg",
+    "format-jxl",
+    "format-psd",
+    "format-raw",
+]
+
+[dependencies]
+zero-simd = { workspace = true, features = ["std"] }
+image = { version = "0.25", default-features = false }
+jxl-oxide = { version = "0.11", optional = true }
+resvg = { version = "0.45", optional = true }
+psd = { version = "0.3", optional = true }
+rawloader = { version = "0.37", optional = true }
+fast_image_resize = { version = "5", features = ["image"] }
+kamadak-exif = "0.5"
+memmap2 = "0.9"
+rayon = "1.10"
+parking_lot = "0.12"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"

@@ -1,0 +1,23 @@
+[package]
+name = "zero-ext-codecs"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Lazy-loaded ZEXT v1 C-ABI codec pack providing SVG, JPEG XL, Camera RAW, OpenEXR, PSD, HDR, and QOI/TGA/DDS/PNM/Farbfeld decoders"
+readme = "README.md"
+keywords = ["image", "codec", "plugin", "zext", "ffi"]
+categories.workspace = true
+
+[lib]
+name = "zext_codec_pro"
+crate-type = ["cdylib"]
+
+[dependencies]
+zero-ext-abi = { workspace = true, features = ["std"] }
+zero-image = { workspace = true, features = ["formats-all"] }
+serde_json = "1"
+
+[dev-dependencies]
+zero-ext-abi = { workspace = true, features = ["loader"] }

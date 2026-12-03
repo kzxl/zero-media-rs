@@ -1,0 +1,52 @@
+[workspace]
+resolver = "2"
+
+members = [
+    "crates/zero-image",
+    "crates/zero-image-ffi",
+    "crates/zero-ext-codecs",
+    "crates/zero-ext-wic",
+    "crates/zero-photo",
+    "crates/zero-vision",
+    "crates/zero-graphics-ffi",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+authors = ["Phong Vo <phong.vo@zerouniverse.io>", "ZeroUniverse Team"]
+license = "MIT"
+repository = "https://github.com/kzxl/ZeroMedia-rs"
+categories = ["multimedia::images", "computer-vision", "graphics"]
+
+[workspace.dependencies]
+zero-core = { git = "https://github.com/kzxl/ZeroCore-rs.git", tag = "v0.1.0", default-features = false }
+zero-simd = { git = "https://github.com/kzxl/ZeroCore-rs.git", tag = "v0.1.0", default-features = false }
+zero-ext-abi = { git = "https://github.com/kzxl/ZeroCore-rs.git", tag = "v0.1.0", default-features = false }
+
+zero-image = { path = "crates/zero-image", default-features = false }
+zero-vision = { path = "crates/zero-vision", default-features = false }
+zero-graphics-ffi = { path = "crates/zero-graphics-ffi" }
+
+[profile.zext-release]
+inherits = "release"
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
+
+[profile.zext-release.package.zero-simd]
+opt-level = 3
+
+[profile.zext-release.package.zero-image]
+opt-level = 3
+
+[profile.zext-release.package.fast_image_resize]
+opt-level = 3
+
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = 0

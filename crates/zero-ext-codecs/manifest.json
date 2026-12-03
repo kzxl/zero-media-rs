@@ -1,0 +1,39 @@
+{
+  "id": "zext.codec.pro",
+  "name": "ZeroImage Pro Codec Pack",
+  "version": "0.1.0",
+  "abi": "1.0",
+  "runtime": "native",
+  "kind": "image_codec",
+  "extensions": [
+    ".svg",
+    ".svgz",
+    ".jxl",
+    ".psd",
+    ".exr",
+    ".hdr",
+    ".qoi",
+    ".tga",
+    ".dds",
+    ".pnm",
+    ".ff",
+    ".cr2",
+    ".cr3",
+    ".nef",
+    ".arw",
+    ".dng",
+    ".raf",
+    ".orf",
+    ".rw2",
+    ".pef",
+    ".srw"
+  ],
+  "targets": {
+    "windows-x86_64": "bin/win-x64/zext_codec_pro.dll",
+    "windows-aarch64": "bin/win-arm64/zext_codec_pro.dll",
+    "linux-x86_64": "bin/linux-x64/libzext_codec_pro.so",
+    "linux-aarch64": "bin/linux-arm64/libzext_codec_pro.so",
+    "macos-aarch64": "bin/macos-arm64/libzext_codec_pro.dylib",
+    "macos-x86_64": "bin/macos-x86_64/libzext_codec_pro.dylib"
+  }
+}

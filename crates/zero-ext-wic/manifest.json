@@ -1,0 +1,20 @@
+{
+  "id": "zext.codec.wic",
+  "name": "Windows WIC Codec (HEIC/AVIF)",
+  "version": "0.1.0",
+  "abi": "1.0",
+  "runtime": "native",
+  "kind": "image_codec",
+  "extensions": [
+    ".heic",
+    ".heif",
+    ".avif",
+    ".jxr",
+    ".wdp",
+    ".hdp"
+  ],
+  "targets": {
+    "windows-x86_64": "bin/win-x64/zext_codec_wic.dll",
+    "windows-aarch64": "bin/win-arm64/zext_codec_wic.dll"
+  }
+}

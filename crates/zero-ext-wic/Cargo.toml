@@ -1,0 +1,28 @@
+[package]
+name = "zero-ext-wic"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Lazy-loaded ZEXT v1 Windows Imaging Component (WIC) codec plugin for HEIC, HEIF, AVIF, and JPEG XR images"
+readme = "README.md"
+keywords = ["wic", "heic", "avif", "zext", "windows"]
+categories.workspace = true
+
+[lib]
+name = "zext_codec_wic"
+crate-type = ["cdylib"]
+
+[dependencies]
+zero-ext-abi = { workspace = true, features = ["std"] }
+
+[target.'cfg(target_os = "windows")'.dependencies]
+windows = { version = "0.62", features = [
+    "Win32_Foundation",
+    "Win32_Graphics_Imaging",
+    "Win32_System_Com",
+] }
+
+[dev-dependencies]
+zero-ext-abi = { workspace = true, features = ["loader"] }

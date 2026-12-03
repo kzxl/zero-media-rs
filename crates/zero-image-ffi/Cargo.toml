@@ -1,0 +1,17 @@
+[package]
+name = "zero-image-ffi"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "Cross-platform C-ABI FFI bridge (`zi_*`) for zero-image"
+readme = "README.md"
+
+[lib]
+name = "zero_image"
+crate-type = ["cdylib", "staticlib"]
+
+[dependencies]
+zero-image = { workspace = true, features = ["formats-all"] }
+serde_json = "1"

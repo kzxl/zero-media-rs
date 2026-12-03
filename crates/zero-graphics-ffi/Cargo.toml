@@ -1,0 +1,20 @@
+[package]
+name = "zero-graphics-ffi"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "High-performance SIMD C-ABI Graphics, Vision, SDF, and LTTB kernels for ZeroGraphics"
+readme = "README.md"
+keywords = ["ffi", "c-abi", "graphics", "vision", "simd"]
+categories.workspace = true
+
+[lib]
+name = "zero_graphics"
+crate-type = ["cdylib", "staticlib", "rlib"]
+
+[dependencies]
+zero-core = { workspace = true, features = ["std"] }
+zero-simd = { workspace = true, features = ["std"] }
+zero-vision = { workspace = true, features = ["std"] }
