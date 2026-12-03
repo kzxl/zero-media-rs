@@ -11,9 +11,15 @@ fn locate_or_build_wic_plugin() -> Option<PathBuf> {
     }
     let exe = std::env::current_exe().expect("current_exe");
     let target_dir = exe
-        .parent()
-        .and_then(|p| p.parent())
-        .expect("target debug/release dir");
+        .ancestors()
+        .find(|p| matches!(p.file_name().and_then(|n| n.to_str()), Some("debug" | "release")))
+        .map(PathBuf::from)
+        .unwrap_or_else(|| {
+            exe.parent()
+                .and_then(|p| p.parent())
+                .expect("target debug/release dir")
+                .to_path_buf()
+        });
     let candidate = target_dir.join("zext_codec_wic.dll");
     if !candidate.is_file() {
         let mut cmd = Command::new(env!("CARGO"));

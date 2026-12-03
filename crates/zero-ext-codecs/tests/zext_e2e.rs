@@ -7,9 +7,15 @@ use zero_ext_abi::{
 fn locate_or_build_plugin() -> PathBuf {
     let exe = std::env::current_exe().expect("current_exe");
     let target_dir = exe
-        .parent()
-        .and_then(|p| p.parent())
-        .expect("target debug/release dir");
+        .ancestors()
+        .find(|p| matches!(p.file_name().and_then(|n| n.to_str()), Some("debug" | "release")))
+        .map(PathBuf::from)
+        .unwrap_or_else(|| {
+            exe.parent()
+                .and_then(|p| p.parent())
+                .expect("target debug/release dir")
+                .to_path_buf()
+        });
 
     let file_name = if cfg!(target_os = "windows") {
         "zext_codec_pro.dll"
