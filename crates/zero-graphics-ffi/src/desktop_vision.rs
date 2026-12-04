@@ -446,64 +446,48 @@ pub fn extract_scaled_rgb24(
     rgb
 }
 
-/// Multi-scale Integral-Image + AVX2 FMA Normalized Cross-Correlation template search with NMS.
-pub fn find_template_multi_gray8(
+fn search_single_scale(
     search: &[u8],
     sw: usize,
     sh: usize,
+    half: Option<(&[u8], usize, usize)>,
     tpl: &[u8],
     tw: usize,
     th: usize,
+    sc: f64,
     min_score: f64,
-    origin_x: i32,
-    origin_y: i32,
-    scales: &[f64],
-    max_matches: usize,
+    limit: usize,
 ) -> Vec<NccMatch> {
-    if sw < 4 || sh < 4 || tw < 4 || th < 4 || search.len() < sw * sh || tpl.len() < tw * th {
-        return Vec::new();
-    }
-
-    let scales_slice = if scales.is_empty() { &[1.0][..] } else { &scales[..scales.len().min(5)] };
-    let limit = max_matches.clamp(1, 16);
-
-    // Prepare 2x downsampled search pyramid once if image is large
-    let use_pyramid = sw * sh > 320 * 240 && tw >= 12 && th >= 12;
-    let (half_sw, half_sh, half_search) = if use_pyramid {
-        let hw = (sw / 2).max(4);
-        let hh = (sh / 2).max(4);
-        (hw, hh, resize_gray8_bilinear(search, sw, sh, hw, hh))
+    let sc = sc.clamp(0.5, 2.0);
+    let owned_tpl;
+    let (work_tpl, wtw, wth): (&[u8], usize, usize) = if (sc - 1.0).abs() >= 0.01 {
+        let nw = ((tw as f64) * sc).round().max(4.0) as usize;
+        let nh = ((th as f64) * sc).round().max(4.0) as usize;
+        if nw > sw || nh > sh {
+            return Vec::new();
+        }
+        owned_tpl = resize_gray8_bilinear(tpl, tw, th, nw, nh);
+        (&owned_tpl, nw, nh)
     } else {
-        (0, 0, Vec::new())
+        if tw > sw || th > sh {
+            return Vec::new();
+        }
+        (&tpl[..tw * th], tw, th)
     };
 
-    let mut all_hits = Vec::new();
+    let mut scale_hits = Vec::new();
 
-    for &raw_sc in scales_slice {
-        let sc = raw_sc.clamp(0.5, 2.0);
-        let (work_tpl, wtw, wth) = if (sc - 1.0).abs() >= 0.01 {
-            let nw = ((tw as f64) * sc).round().max(4.0) as usize;
-            let nh = ((th as f64) * sc).round().max(4.0) as usize;
-            if nw > sw || nh > sh {
-                continue;
-            }
-            (resize_gray8_bilinear(tpl, tw, th, nw, nh), nw, nh)
-        } else {
-            if tw > sw || th > sh {
-                continue;
-            }
-            (tpl[..tw * th].to_vec(), tw, th)
-        };
+    if let Some((half_search, half_sw, half_sh)) = half {
+        if wtw >= 12 && wth >= 12 && (wtw / 2) <= half_sw && (wth / 2) <= half_sh {
+            let htw = (wtw / 2).max(4);
+            let hth = (wth / 2).max(4);
+            let htpl = resize_gray8_bilinear(work_tpl, wtw, wth, htw, hth);
+            let coarse_floor = (min_score - 0.18).max(0.35);
 
-        if limit == 1 {
-            if use_pyramid && wtw >= 12 && wth >= 12 && (wtw / 2) <= half_sw && (wth / 2) <= half_sh {
-                let htw = (wtw / 2).max(4);
-                let hth = (wth / 2).max(4);
-                let htpl = resize_gray8_bilinear(&work_tpl, wtw, wth, htw, hth);
+            if limit == 1 {
                 let mut hx = 0.0f64;
                 let mut hy = 0.0f64;
                 let mut hs = -1.0f64;
-                let coarse_floor = (min_score - 0.18).max(0.35);
                 let rc = unsafe {
                     zg_ncc_match_u8(
                         half_search.as_ptr(),
@@ -555,7 +539,7 @@ pub fn find_template_multi_gray8(
                         if rc2 == ZG_SUCCESS && os >= min_score {
                             let fx = (rx0 as f64 + ox).round() as i32;
                             let fy = (ry0 as f64 + oy).round() as i32;
-                            all_hits.push(NccMatch {
+                            scale_hits.push(NccMatch {
                                 score: os,
                                 scale: sc,
                                 x: fx,
@@ -565,62 +549,217 @@ pub fn find_template_multi_gray8(
                                 cx: fx + (wtw as i32) / 2,
                                 cy: fy + (wth as i32) / 2,
                             });
-                            continue;
+                            return scale_hits;
                         }
                     }
                 }
-            }
+            } else {
+                let mut coarse_hits = ncc_collect_hits(
+                    half_search,
+                    half_sw,
+                    half_sh,
+                    &htpl,
+                    htw,
+                    hth,
+                    coarse_floor,
+                );
+                coarse_hits.sort_by(|a, b| b.2.partial_cmp(&a.2).unwrap_or(std::cmp::Ordering::Equal));
 
-            let mut ox = 0.0f64;
-            let mut oy = 0.0f64;
-            let mut os = -1.0f64;
-            let rc = unsafe {
-                zg_ncc_match_u8(
-                    search.as_ptr(),
-                    sw,
-                    sw,
-                    sh,
-                    work_tpl.as_ptr(),
-                    wtw,
-                    wtw,
-                    wth,
-                    min_score,
-                    1,
-                    &mut ox,
-                    &mut oy,
-                    &mut os,
-                )
-            };
-            if rc == ZG_SUCCESS && os >= min_score {
-                let fx = ox.round() as i32;
-                let fy = oy.round() as i32;
-                all_hits.push(NccMatch {
-                    score: os,
-                    scale: sc,
-                    x: fx,
-                    y: fy,
-                    width: wtw as i32,
-                    height: wth as i32,
-                    cx: fx + (wtw as i32) / 2,
-                    cy: fy + (wth as i32) / 2,
-                });
-            }
-        } else {
-            let candidates = ncc_collect_hits(search, sw, sh, &work_tpl, wtw, wth, min_score);
-            for (hx, hy, score) in candidates {
-                all_hits.push(NccMatch {
-                    score,
-                    scale: sc,
-                    x: hx as i32,
-                    y: hy as i32,
-                    width: wtw as i32,
-                    height: wth as i32,
-                    cx: hx as i32 + (wtw as i32) / 2,
-                    cy: hy as i32 + (wth as i32) / 2,
-                });
+                let max_cands = limit.saturating_mul(4).max(8);
+                let min_dx = ((htw as isize) / 2).max(4);
+                let min_dy = ((hth as isize) / 2).max(4);
+                let mut selected_cands: Vec<(usize, usize)> = Vec::with_capacity(max_cands);
+                for (hx, hy, _) in coarse_hits {
+                    if selected_cands.len() >= max_cands {
+                        break;
+                    }
+                    let suppressed = selected_cands.iter().any(|&(ex, ey)| {
+                        (hx as isize - ex as isize).abs() <= min_dx
+                            && (hy as isize - ey as isize).abs() <= min_dy
+                    });
+                    if !suppressed {
+                        selected_cands.push((hx, hy));
+                    }
+                }
+
+                for (hx, hy) in selected_cands {
+                    let est_x = (hx * 2) as isize;
+                    let est_y = (hy * 2) as isize;
+                    let pad = 6isize;
+                    let rx0 = (est_x - pad).max(0) as usize;
+                    let ry0 = (est_y - pad).max(0) as usize;
+                    let rx1 = ((est_x + wtw as isize + pad) as usize).min(sw);
+                    let ry1 = ((est_y + wth as isize + pad) as usize).min(sh);
+                    if rx1 >= rx0 + wtw && ry1 >= ry0 + wth {
+                        let rw = rx1 - rx0;
+                        let rh = ry1 - ry0;
+                        let mut ox = 0.0f64;
+                        let mut oy = 0.0f64;
+                        let mut os = -1.0f64;
+                        let rc2 = unsafe {
+                            zg_ncc_match_u8(
+                                search.as_ptr().add(ry0 * sw + rx0),
+                                sw,
+                                rw,
+                                rh,
+                                work_tpl.as_ptr(),
+                                wtw,
+                                wtw,
+                                wth,
+                                min_score,
+                                1,
+                                &mut ox,
+                                &mut oy,
+                                &mut os,
+                            )
+                        };
+                        if rc2 == ZG_SUCCESS && os >= min_score {
+                            let fx = (rx0 as f64 + ox).round() as i32;
+                            let fy = (ry0 as f64 + oy).round() as i32;
+                            scale_hits.push(NccMatch {
+                                score: os,
+                                scale: sc,
+                                x: fx,
+                                y: fy,
+                                width: wtw as i32,
+                                height: wth as i32,
+                                cx: fx + (wtw as i32) / 2,
+                                cy: fy + (wth as i32) / 2,
+                            });
+                        }
+                    }
+                }
+
+                if !scale_hits.is_empty() {
+                    return scale_hits;
+                }
             }
         }
     }
+
+    if limit == 1 {
+        let mut ox = 0.0f64;
+        let mut oy = 0.0f64;
+        let mut os = -1.0f64;
+        let rc = unsafe {
+            zg_ncc_match_u8(
+                search.as_ptr(),
+                sw,
+                sw,
+                sh,
+                work_tpl.as_ptr(),
+                wtw,
+                wtw,
+                wth,
+                min_score,
+                1,
+                &mut ox,
+                &mut oy,
+                &mut os,
+            )
+        };
+        if rc == ZG_SUCCESS && os >= min_score {
+            let fx = ox.round() as i32;
+            let fy = oy.round() as i32;
+            scale_hits.push(NccMatch {
+                score: os,
+                scale: sc,
+                x: fx,
+                y: fy,
+                width: wtw as i32,
+                height: wth as i32,
+                cx: fx + (wtw as i32) / 2,
+                cy: fy + (wth as i32) / 2,
+            });
+        }
+    } else {
+        let candidates = ncc_collect_hits(search, sw, sh, work_tpl, wtw, wth, min_score);
+        for (hx, hy, score) in candidates {
+            scale_hits.push(NccMatch {
+                score,
+                scale: sc,
+                x: hx as i32,
+                y: hy as i32,
+                width: wtw as i32,
+                height: wth as i32,
+                cx: hx as i32 + (wtw as i32) / 2,
+                cy: hy as i32 + (wth as i32) / 2,
+            });
+        }
+    }
+    scale_hits
+}
+
+/// Multi-scale Integral-Image + AVX2 FMA Normalized Cross-Correlation template search with NMS.
+pub fn find_template_multi_gray8(
+    search: &[u8],
+    sw: usize,
+    sh: usize,
+    tpl: &[u8],
+    tw: usize,
+    th: usize,
+    min_score: f64,
+    origin_x: i32,
+    origin_y: i32,
+    scales: &[f64],
+    max_matches: usize,
+) -> Vec<NccMatch> {
+    if sw < 4 || sh < 4 || tw < 4 || th < 4 || search.len() < sw * sh || tpl.len() < tw * th {
+        return Vec::new();
+    }
+
+    let scales_slice = if scales.is_empty() { &[1.0][..] } else { &scales[..scales.len().min(5)] };
+    let limit = max_matches.clamp(1, 16);
+
+    // Prepare 2x downsampled search pyramid once if image is large
+    let use_pyramid = sw * sh > 320 * 240 && tw >= 12 && th >= 12;
+    let (half_sw, half_sh, half_search) = if use_pyramid {
+        let hw = (sw / 2).max(4);
+        let hh = (sh / 2).max(4);
+        (hw, hh, resize_gray8_bilinear(search, sw, sh, hw, hh))
+    } else {
+        (0, 0, Vec::new())
+    };
+    let half_ref = if use_pyramid {
+        Some((half_search.as_slice(), half_sw, half_sh))
+    } else {
+        None
+    };
+
+    let mut all_hits = if scales_slice.len() > 1 {
+        std::thread::scope(|s| {
+            let handles: Vec<_> = scales_slice
+                .iter()
+                .map(|&sc| {
+                    s.spawn(move || {
+                        search_single_scale(
+                            search, sw, sh, half_ref, tpl, tw, th, sc, min_score, limit,
+                        )
+                    })
+                })
+                .collect();
+            let mut merged = Vec::new();
+            for h in handles {
+                if let Ok(mut v) = h.join() {
+                    merged.append(&mut v);
+                }
+            }
+            merged
+        })
+    } else {
+        search_single_scale(
+            search,
+            sw,
+            sh,
+            half_ref,
+            tpl,
+            tw,
+            th,
+            scales_slice[0],
+            min_score,
+            limit,
+        )
+    };
 
     let _ = (origin_x, origin_y);
     all_hits.sort_by(|a, b| b.score.partial_cmp(&a.score).unwrap_or(std::cmp::Ordering::Equal));
