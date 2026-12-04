@@ -18,7 +18,7 @@
 | **[`zero-image-ffi`](crates/zero-image-ffi)** | Cross-platform C-ABI bridge (`zi_*`, `zero_image.dll`) | .NET P/Invoke & C/C++ hosts |
 | **[`zero-vision`](crates/zero-vision)** | Embedded vision: Otsu thresholding, Sobel edges, Connected Component Labeling / blobs, fiducial locator | Industrial sorting & inspection |
 | **[`zero-photo`](crates/zero-photo)** | Computational photography, film simulations, tone curves, visual RAW filters | Desktop photography pipelines |
-| **[`zero-graphics-ffi`](crates/zero-graphics-ffi)** | SIMD C-ABI Graphics, Vision, SDF, and LTTB downsampling kernels (`zg_*`) | Native & .NET graphics acceleration |
+| **[`zero-graphics-ffi`](crates/zero-graphics-ffi)** | SIMD C-ABI Graphics, Vision, SDF, LTTB kernels (`zg_*`), plus `desktop_vision` (64-bit dHash, 32x32 XOR frame diff, parallel multi-scale 2x-pyramid AVX2 NCC + NMS, Set-of-Marks, CIELAB vectorization & tile comparison) | Native, desktop automation & .NET graphics |
 
 ---
 
