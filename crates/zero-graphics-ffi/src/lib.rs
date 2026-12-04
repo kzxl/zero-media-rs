@@ -14,6 +14,8 @@
 
 use std::panic::catch_unwind;
 
+pub mod desktop_vision;
+
 #[cfg(target_arch = "x86_64")]
 use core::arch::x86_64::*;
 
@@ -91,7 +93,7 @@ unsafe fn bgra32_to_gray8_row_avx2(src_row: *const u8, dst_row: *mut u8, width: 
     }
 }
 
-unsafe fn bgra32_to_gray8_inner(
+pub(crate) unsafe fn bgra32_to_gray8_inner(
     src: *const u8,
     src_stride: usize,
     dst: *mut u8,
@@ -499,7 +501,7 @@ pub unsafe extern "C" fn zg_canny_edge_u8(
 
 #[cfg(target_arch = "x86_64")]
 #[target_feature(enable = "avx2,fma")]
-unsafe fn ncc_cross_correlation_avx2(
+pub(crate) unsafe fn ncc_cross_correlation_avx2(
     search: *const u8,
     search_stride: usize,
     x: usize,
