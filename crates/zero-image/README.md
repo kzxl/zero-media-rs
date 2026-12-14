@@ -13,7 +13,7 @@ Cross-platform pure-Rust multi-format image decoding, EXIF parsing, SIMD histogr
 
 ```toml
 [dependencies]
-zero-image = { git = "https://github.com/kzxl/ZeroMedia-rs.git", tag = "v0.1.0", default-features = false, features = ["formats-core"] }
+zero-image = { git = "https://github.com/kzxl/zero-media-rs.git", tag = "v0.1.0", default-features = false, features = ["formats-core"] }
 ```
 
 ```rust

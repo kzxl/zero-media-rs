@@ -16,13 +16,13 @@ version = "0.1.0"
 edition = "2021"
 authors = ["Phong Vo <phong.vo@zerouniverse.io>", "ZeroUniverse Team"]
 license = "MIT"
-repository = "https://github.com/kzxl/ZeroMedia-rs"
+repository = "https://github.com/kzxl/zero-media-rs"
 categories = ["multimedia::images", "computer-vision", "graphics"]
 
 [workspace.dependencies]
-zero-core = { git = "https://github.com/kzxl/ZeroCore-rs.git", tag = "v0.1.0", default-features = false }
-zero-simd = { git = "https://github.com/kzxl/ZeroCore-rs.git", tag = "v0.1.0", default-features = false }
-zero-ext-abi = { git = "https://github.com/kzxl/ZeroCore-rs.git", tag = "v0.1.0", default-features = false }
+zero-core = { git = "https://github.com/kzxl/zero-core-rs.git", tag = "v0.1.0", default-features = false }
+zero-simd = { git = "https://github.com/kzxl/zero-core-rs.git", tag = "v0.1.0", default-features = false }
+zero-ext-abi = { git = "https://github.com/kzxl/zero-core-rs.git", tag = "v0.1.0", default-features = false }
 
 zero-image = { path = "crates/zero-image", default-features = false }
 zero-vision = { path = "crates/zero-vision", default-features = false }

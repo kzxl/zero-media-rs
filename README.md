@@ -3,7 +3,7 @@
 > **Modular pure-Rust multi-format image decoding (36+ formats), EXIF/histogram analysis, lazy `ZEXT v1` codec packs, embedded computer vision, computational photography, and SIMD C-ABI graphics kernels.**
 
 [![Crates](https://img.shields.io/badge/Crates-7-0284c7.svg)](Cargo.toml)
-[![Depends on](https://img.shields.io/badge/Core-ZeroCore--rs-64748b.svg)](https://github.com/kzxl/ZeroCore-rs)
+[![Depends on](https://img.shields.io/badge/Core-zero-core--rs-64748b.svg)](https://github.com/kzxl/zero-core-rs)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 ---
@@ -28,7 +28,7 @@ For slim desktop apps (core formats only: BMP, GIF, ICO, JPEG, PNG, TIFF, WebP):
 
 ```toml
 [dependencies]
-zero-image = { git = "https://github.com/kzxl/ZeroMedia-rs.git", tag = "v0.1.0", default-features = false, features = ["formats-core"] }
+zero-image = { git = "https://github.com/kzxl/zero-media-rs.git", tag = "v0.1.0", default-features = false, features = ["formats-core"] }
 ```
 
 For all 36+ formats, omit `default-features = false` or enable `features = ["formats-all"]`.
